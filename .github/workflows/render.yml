@@ -39,10 +39,17 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      - name: Install system deps (ffmpeg + fonts + chrome libs)
+      - name: Install system deps (ffmpeg + lightweight fonts)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu fonts-liberation fonts-noto-core fonts-noto-color-emoji
+          NEED_APT=0
+          command -v ffmpeg >/dev/null 2>&1 || NEED_APT=1
+          fc-list | grep -qi "Liberation Sans" || NEED_APT=1
+          if [ "$NEED_APT" -eq 1 ]; then
+            sudo DEBIAN_FRONTEND=noninteractive timeout 90 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 update -qq
+            sudo DEBIAN_FRONTEND=noninteractive timeout 90 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core fonts-liberation || true
+          else
+            echo "ffmpeg and Liberation Sans already available"
+          fi
 
       - name: Install dependencies
         run: npm ci
